@@ -1,75 +1,81 @@
 import React, { useState, useEffect } from 'react';
 import ExpenseForm from './ExpenseForm';
 
-const ExpensesList = () => {
-  // state
-  const [expenses, setExpenses] = useState([]);
-  const [loading,  setLoading]  = useState(true);
-  const [error,    setError]    = useState(null);
+import Paper from '@mui/material/Paper';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemText from '@mui/material/ListItemText';
+import Typography from '@mui/material/Typography';
+import Divider from '@mui/material/Divider';
+import Box from '@mui/material/Box';
 
-  // fetch on mount
+const ExpensesList = () => {
+  const [expenses, setExpenses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const addExpense = (exp) => setExpenses((prev) => [...prev, exp]);
+
   useEffect(() => {
     fetch('/api/expenses/')
-      .then(res => {
+      .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
-      .then(data => setExpenses(data))
-      .catch(err => setError(err))
+      .then((data) => setExpenses(data))
+      .catch((err) => setError(err))
       .finally(() => setLoading(false));
   }, []);
 
-  // helper to append
-  const addExpense = exp => setExpenses(prev => [...prev, exp]);
-
-  // currency formatter (NIS)
   const formatter = new Intl.NumberFormat('he-IL', {
     style: 'currency',
     currency: 'ILS',
     minimumFractionDigits: 2,
   });
 
-  // total calculation
   const total = expenses.reduce((sum, e) => sum + e.amount, 0);
 
-  // 1) Loading state
   if (loading) {
-    return <p>Loading expenses…</p>;
+    return <Typography>Loading expenses…</Typography>;
   }
 
-  // 2) Error state
   if (error) {
-    return <p style={{ color: 'red' }}>Error: {error.message}</p>;
+    return <Typography color="error">Error: {error.message}</Typography>;
   }
 
-  // 3) Main render: always show form, then either “no data” or the list
   return (
-    <div>
-      <h2>Expenses</h2>
+    <Box>
+      <Typography variant="h5" gutterBottom>
+        Expenses
+      </Typography>
 
-      {/* Always render your form */}
       <ExpenseForm onAdd={addExpense} />
 
-      {/* Show total even if zero */}
-      <p>
+      <Typography variant="subtitle1" align="right" gutterBottom>
         <strong>Total:</strong> {formatter.format(total)}
-      </p>
+      </Typography>
 
-      {expenses.length === 0
-        ? <p>No expenses yet. Add one above!</p>
-        : (
-          <ul>
-            {expenses.map(exp => (
-              <li key={exp.id}>
-                {exp.date} — <strong>{exp.category}</strong>:{' '}
-                {formatter.format(exp.amount)}
-                {exp.description && ` (${exp.description})`}
-              </li>
+      {expenses.length === 0 ? (
+        <Typography>No expenses yet. Add one above!</Typography>
+      ) : (
+        <Paper elevation={1}>
+          <List>
+            {expenses.map((exp, idx) => (
+              <React.Fragment key={exp.id}>
+                {idx > 0 && <Divider component="li" />}
+                <ListItem>
+                  <ListItemText
+                    primary={`${exp.date} — ${exp.category}`}
+                    secondary={exp.description || null}
+                  />
+                  <Typography>{formatter.format(exp.amount)}</Typography>
+                </ListItem>
+              </React.Fragment>
             ))}
-          </ul>
-        )
-      }
-    </div>
+          </List>
+        </Paper>
+      )}
+    </Box>
   );
 };
 

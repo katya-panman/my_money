@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
+import TextField from '@mui/material/TextField';
+import Button from '@mui/material/Button';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 
 const ExpenseForm = ({ onAdd }) => {
-  // Controlled inputs
-  const [amount, setAmount]       = useState('');
-  const [date, setDate]           = useState(new Date().toISOString().substr(0,10));
-  const [category, setCategory]   = useState('');
+  const [amount, setAmount] = useState('');
+  const [date, setDate] = useState(new Date().toISOString().substr(0, 10));
+  const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
-  const [error, setError]         = useState(null);
+  const [error, setError] = useState(null);
 
   const handleSubmit = async (e) => {
-    e.preventDefault();  // stop full‑page reload
+    e.preventDefault();
     setError(null);
 
     const payload = { amount, date, category, description };
@@ -19,12 +22,13 @@ const ExpenseForm = ({ onAdd }) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error(`Status ${res.status}`);
+      if (!res.ok) {
+        throw new Error(`Status ${res.status}`);
+      }
       const newExp = await res.json();
-      onAdd(newExp);         // inform parent to update its list
-      // clear form
-      setAmount('');  
-      setCategory('');  
+      onAdd(newExp);
+      setAmount('');
+      setCategory('');
       setDescription('');
     } catch (err) {
       console.error(err);
@@ -33,29 +37,44 @@ const ExpenseForm = ({ onAdd }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ marginBottom: '1rem' }}>
-      <input 
-        type="date" 
-        value={date} 
-        onChange={e => setDate(e.target.value)} 
-        required 
-      />
-      <input
-        type="number" step="0.01" placeholder="Amount"
-        value={amount} onChange={e => setAmount(e.target.value)}
-        required
-      />
-      <input
-        type="text" placeholder="Category"
-        value={category} onChange={e => setCategory(e.target.value)}
-        required
-      />
-      <input
-        type="text" placeholder="Description (optional)"
-        value={description} onChange={e => setDescription(e.target.value)}
-      />
-      <button type="submit">Add</button>
-      {error && <p style={{ color: 'red' }}>Error: {error}</p>}
+    <form onSubmit={handleSubmit}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={2}>
+        <TextField
+          label="Date"
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          InputLabelProps={{ shrink: true }}
+          required
+        />
+        <TextField
+          label="Amount (₪)"
+          type="number"
+          inputProps={{ step: '0.01' }}
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          required
+        />
+        <TextField
+          label="Category"
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          required
+        />
+        <TextField
+          label="Description"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+        <Button variant="contained" type="submit">
+          Add
+        </Button>
+      </Stack>
+      {error && (
+        <Typography color="error" variant="body2">
+          Error: {error}
+        </Typography>
+      )}
     </form>
   );
 };
