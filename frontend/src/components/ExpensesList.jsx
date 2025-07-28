@@ -1,44 +1,74 @@
 import React, { useState, useEffect } from 'react';
+import ExpenseForm from './ExpenseForm';
 
 const ExpensesList = () => {
-  // 1. State: holds the array of expenses
+  // state
   const [expenses, setExpenses] = useState([]);
+  const [loading,  setLoading]  = useState(true);
+  const [error,    setError]    = useState(null);
 
-  // 2. Side‑effect: fetch data when component mounts
+  // fetch on mount
   useEffect(() => {
-    // fetch from /api/expenses/ (proxy forwards to Django)
     fetch('/api/expenses/')
       .then(res => {
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        return res.json();       // parse JSON response
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
       })
-      .then(data => setExpenses(data))  // update state
-      .catch(err => console.error('Fetch error:', err));
-  }, []);  // empty array = run once on mount
+      .then(data => setExpenses(data))
+      .catch(err => setError(err))
+      .finally(() => setLoading(false));
+  }, []);
 
-  // 3. Render: show a loading message until we have data
-  if (!expenses.length) {
+  // helper to append
+  const addExpense = exp => setExpenses(prev => [...prev, exp]);
+
+  // currency formatter (NIS)
+  const formatter = new Intl.NumberFormat('he-IL', {
+    style: 'currency',
+    currency: 'ILS',
+    minimumFractionDigits: 2,
+  });
+
+  // total calculation
+  const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+
+  // 1) Loading state
+  if (loading) {
     return <p>Loading expenses…</p>;
   }
-  // Sum up all amounts in the array
-  const total = expenses.reduce((sum, exp) => sum + exp.amount, 0);
 
+  // 2) Error state
+  if (error) {
+    return <p style={{ color: 'red' }}>Error: {error.message}</p>;
+  }
 
+  // 3) Main render: always show form, then either “no data” or the list
   return (
     <div>
       <h2>Expenses</h2>
-      <p><strong>Total:</strong> ${total.toFixed(2)}</p>
-      <ul>
-        {expenses.map(exp => (
-          <li key={exp.id}>
-            {/* exp.date is already an ISO string */}
-            {exp.date} — <strong>{exp.category}</strong>: ${exp.amount.toFixed(2)}
-            {exp.description && ` (${exp.description})`}
-          </li>
-        ))}
-      </ul>
+
+      {/* Always render your form */}
+      <ExpenseForm onAdd={addExpense} />
+
+      {/* Show total even if zero */}
+      <p>
+        <strong>Total:</strong> {formatter.format(total)}
+      </p>
+
+      {expenses.length === 0
+        ? <p>No expenses yet. Add one above!</p>
+        : (
+          <ul>
+            {expenses.map(exp => (
+              <li key={exp.id}>
+                {exp.date} — <strong>{exp.category}</strong>:{' '}
+                {formatter.format(exp.amount)}
+                {exp.description && ` (${exp.description})`}
+              </li>
+            ))}
+          </ul>
+        )
+      }
     </div>
   );
 };
