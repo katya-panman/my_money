@@ -16,6 +16,10 @@ class Expenses(models.Model):
         blank=True,
         help_text="Optional description"
     )
+    is_deleted = models.BooleanField(
+        default=False,
+        help_text="Soft-delete flag; hidden when True"
+    )
 
 
     def __str__(self):

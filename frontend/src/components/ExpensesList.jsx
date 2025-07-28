@@ -1,3 +1,4 @@
+// File: frontend/src/components/ExpensesList.jsx
 import React, { useState, useEffect } from 'react';
 import ExpenseForm from './ExpenseForm';
 
@@ -8,15 +9,17 @@ import ListItemText from '@mui/material/ListItemText';
 import Typography from '@mui/material/Typography';
 import Divider from '@mui/material/Divider';
 import Box from '@mui/material/Box';
+import IconButton from '@mui/material/IconButton';
+import DeleteIcon from '@mui/icons-material/Delete';
 
 const ExpensesList = () => {
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const addExpense = (exp) => setExpenses((prev) => [...prev, exp]);
-
-  useEffect(() => {
+  // Fetch expenses from the API
+  const fetchExpenses = () => {
+    setLoading(true);
     fetch('/api/expenses/')
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -25,8 +28,28 @@ const ExpensesList = () => {
       .then((data) => setExpenses(data))
       .catch((err) => setError(err))
       .finally(() => setLoading(false));
-  }, []);
+  };
 
+  useEffect(fetchExpenses, []);
+
+  // Soft-delete an expense by ID
+  const deleteExpense = async (id) => {
+    try {
+      const res = await fetch(`/api/expenses/${id}/`, { method: 'DELETE' });
+      if (res.ok || res.status === 204) {
+        setExpenses((prev) => prev.filter((exp) => exp.id !== id));
+      } else {
+        throw new Error(`Delete failed: ${res.status}`);
+      }
+    } catch (err) {
+      console.error(err);
+      setError(err);
+    }
+  };
+
+  const addExpense = (exp) => setExpenses((prev) => [...prev, exp]);
+
+  // Currency formatter for NIS
   const formatter = new Intl.NumberFormat('he-IL', {
     style: 'currency',
     currency: 'ILS',
@@ -63,12 +86,24 @@ const ExpensesList = () => {
             {expenses.map((exp, idx) => (
               <React.Fragment key={exp.id}>
                 {idx > 0 && <Divider component="li" />}
-                <ListItem>
+                <ListItem
+                  secondaryAction={
+                    <IconButton
+                      edge="end"
+                      aria-label="delete"
+                      onClick={() => deleteExpense(exp.id)}
+                    >
+                      <DeleteIcon />
+                    </IconButton>
+                  }
+                >
                   <ListItemText
                     primary={`${exp.date} — ${exp.category}`}
                     secondary={exp.description || null}
                   />
-                  <Typography>{formatter.format(exp.amount)}</Typography>
+                  <Typography>
+                    {formatter.format(exp.amount)}
+                  </Typography>
                 </ListItem>
               </React.Fragment>
             ))}
