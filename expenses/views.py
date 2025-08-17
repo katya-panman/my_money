@@ -52,7 +52,7 @@ def expense_detail(request, pk):
         expense.category    = body.get('category', expense.category)
         expense.description = body.get('description', expense.description)
         expense.save()
-        return JsonResponse(model_to_dict(exp))
+        return JsonResponse(model_to_dict(expense))
     
 
     if request.method == 'DELETE':
