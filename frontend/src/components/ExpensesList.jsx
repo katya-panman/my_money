@@ -80,7 +80,10 @@ const ExpensesList = () => {
       const res = await fetch(`/api/expenses/${editingId}/`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(editData),
+        body: JSON.stringify({
+          ...editData,
+          amount: parseFloat(editData.amount)
+        }),
       });
       if (!res.ok) {
         throw new Error(`Save failed: ${res.status}`);
@@ -112,7 +115,7 @@ const ExpensesList = () => {
     minimumFractionDigits: 2,
   });
 
-  const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const total = expenses.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0);
 
   if (loading) {
     return <Typography>Loading expenses…</Typography>;

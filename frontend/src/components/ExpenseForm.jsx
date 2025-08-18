@@ -15,7 +15,12 @@ const ExpenseForm = ({ onAdd }) => {
     e.preventDefault();
     setError(null);
 
-    const payload = { amount, date, category, description };
+    const payload = { 
+      amount: parseFloat(amount), 
+      date, 
+      category, 
+      description 
+    };
     try {
       const res = await fetch('/api/expenses/', {
         method: 'POST',
