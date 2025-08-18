@@ -3,6 +3,10 @@ import TextField from '@mui/material/TextField';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import FormControl from '@mui/material/FormControl';
+import InputLabel from '@mui/material/InputLabel';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
 
 const ExpenseForm = ({ onAdd }) => {
   const [amount, setAmount] = useState('');
@@ -10,6 +14,24 @@ const ExpenseForm = ({ onAdd }) => {
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
   const [error, setError] = useState(null);
+
+  const categories = [
+    'Food & Dining',
+    'Transportation',
+    'Shopping',
+    'Entertainment',
+    'Bills & Utilities',
+    'Healthcare',
+    'Education',
+    'Travel',
+    'Personal Care',
+    'Gifts & Donations',
+    'Home & Garden',
+    'Insurance',
+    'Taxes',
+    'Savings & Investments',
+    'Other'
+  ];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -60,12 +82,20 @@ const ExpenseForm = ({ onAdd }) => {
           onChange={(e) => setAmount(e.target.value)}
           required
         />
-        <TextField
-          label="Category"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          required
-        />
+        <FormControl required sx={{ minWidth: 200 }}>
+          <InputLabel>Category</InputLabel>
+          <Select
+            value={category}
+            label="Category"
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {categories.map((cat) => (
+              <MenuItem key={cat} value={cat}>
+                {cat}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
         <TextField
           label="Description"
           value={description}

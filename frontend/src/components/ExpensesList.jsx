@@ -17,6 +17,10 @@ import CancelIcon from '@mui/icons-material/Cancel';
 import TextField from '@mui/material/TextField';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
+import FormControl from '@mui/material/FormControl';
+import InputLabel from '@mui/material/InputLabel';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
 
 const ExpensesList = () => {
   const [expenses, setExpenses] = useState([]);
@@ -24,6 +28,24 @@ const ExpensesList = () => {
   const [error, setError] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [editData, setEditData] = useState({});
+
+  const categories = [
+    'Food & Dining',
+    'Transportation',
+    'Shopping',
+    'Entertainment',
+    'Bills & Utilities',
+    'Healthcare',
+    'Education',
+    'Travel',
+    'Personal Care',
+    'Gifts & Donations',
+    'Home & Garden',
+    'Insurance',
+    'Taxes',
+    'Savings & Investments',
+    'Other'
+  ];
 
   // Fetch expenses from the API
   const fetchExpenses = () => {
@@ -218,12 +240,20 @@ const ExpensesList = () => {
                         />
                       </Stack>
                       <Stack direction="row" spacing={1}>
-                        <TextField
-                          label="Category"
-                          size="small"
-                          value={editData.category}
-                          onChange={(e) => handleEditChange('category', e.target.value)}
-                        />
+                        <FormControl size="small" sx={{ minWidth: 160 }}>
+                          <InputLabel>Category</InputLabel>
+                          <Select
+                            value={editData.category}
+                            label="Category"
+                            onChange={(e) => handleEditChange('category', e.target.value)}
+                          >
+                            {categories.map((cat) => (
+                              <MenuItem key={cat} value={cat}>
+                                {cat}
+                              </MenuItem>
+                            ))}
+                          </Select>
+                        </FormControl>
                         <TextField
                           label="Description"
                           size="small"
