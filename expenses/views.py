@@ -59,3 +59,32 @@ def expense_detail(request, pk):
         expense.is_deleted = True
         expense.save()
         return HttpResponse(status=204)
+    
+@csrf_exempt
+def expenses_breakdown(request):
+    query_set = Expenses.objects.filter(is_deleted=False)
+    category = request.GET.get('category')
+    if category:
+        query_set = query_set.filter(category=category)
+    
+    start_date = request.GET.get('start_date')
+    end_date = request.GET.get('end_date')
+    if start_date:
+        query_set = query_set.filter(date__gte=start_date)
+    if end_date:
+        query_set = query_set.filter(date__lte=end_date)
+    
+    query_set = query_set.order_by('-date')
+    expenses = [model_to_dict(exp) for exp in query_set]
+
+    total = sum(float(exp['amount']) for exp in expenses)
+
+    response_data = {
+        'expenses': expenses,
+        'total': total,
+        'category': category,
+        'start_date': start_date,
+        'end_date': end_date,
+        'count': len(expenses)
+    }
+    return JsonResponse(response_data, safe=False)    
