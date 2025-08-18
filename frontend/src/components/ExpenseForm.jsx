@@ -16,20 +16,18 @@ const ExpenseForm = ({ onAdd }) => {
   const [error, setError] = useState(null);
 
   const categories = [
-    'Food & Dining',
+    'Food',
     'Transportation',
-    'Shopping',
+    'Clothes',
     'Entertainment',
-    'Bills & Utilities',
+    'Bills',
     'Healthcare',
     'Education',
     'Travel',
     'Personal Care',
-    'Gifts & Donations',
-    'Home & Garden',
+    'Gifts',
+    'Home & Utilities',
     'Insurance',
-    'Taxes',
-    'Savings & Investments',
     'Other'
   ];
 
