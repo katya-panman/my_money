@@ -1,6 +1,7 @@
 // File: frontend/src/components/ExpensesList.jsx
 import React, { useState, useEffect } from 'react';
 import ExpenseForm from './ExpenseForm';
+import ExpenseFilters from './ExpenseFilters';
 
 import Paper from '@mui/material/Paper';
 import List from '@mui/material/List';
@@ -28,6 +29,12 @@ const ExpensesList = () => {
   const [error, setError] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [editData, setEditData] = useState({});
+  const [filters, setFilters] = useState({
+    category: '',
+    start_date: '',
+    end_date: ''
+  });
+  const [breakdownData, setBreakdownData] = useState(null);
 
   const categories = [
     'Food & Dining',
@@ -50,17 +57,45 @@ const ExpensesList = () => {
   // Fetch expenses from the API
   const fetchExpenses = () => {
     setLoading(true);
-    fetch('/api/expenses/')
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((data) => setExpenses(data))
-      .catch((err) => setError(err))
-      .finally(() => setLoading(false));
+    
+    // Check if any filters are applied
+    const hasFilters = filters.category || filters.start_date || filters.end_date;
+    
+    if (hasFilters) {
+      // Use breakdown endpoint when filters are applied
+      const params = new URLSearchParams();
+      if (filters.category) params.append('category', filters.category);
+      if (filters.start_date) params.append('start_date', filters.start_date);
+      if (filters.end_date) params.append('end_date', filters.end_date);
+      
+      fetch(`/api/expenses/breakdown/?${params}`)
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        })
+        .then((data) => {
+          setExpenses(data.expenses || []);
+          setBreakdownData(data);
+        })
+        .catch((err) => setError(err))
+        .finally(() => setLoading(false));
+    } else {
+      // Use regular endpoint when no filters
+      fetch('/api/expenses/')
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        })
+        .then((data) => {
+          setExpenses(data);
+          setBreakdownData(null);
+        })
+        .catch((err) => setError(err))
+        .finally(() => setLoading(false));
+    }
   };
 
-  useEffect(fetchExpenses, []);
+  useEffect(fetchExpenses, [filters]);
 
   // Soft-delete an expense by ID
   const deleteExpense = async (id) => {
@@ -137,7 +172,20 @@ const ExpensesList = () => {
     minimumFractionDigits: 2,
   });
 
-  const total = expenses.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0);
+  // Use breakdown total if available, otherwise calculate from expenses
+  const total = breakdownData?.total || expenses.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0);
+  
+  const handleFiltersChange = (newFilters) => {
+    setFilters(newFilters);
+  };
+  
+  const handleClearFilters = () => {
+    setFilters({
+      category: '',
+      start_date: '',
+      end_date: ''
+    });
+  };
 
   if (loading) {
     return <Typography>Loading expenses…</Typography>;
@@ -154,9 +202,24 @@ const ExpensesList = () => {
       </Typography>
 
       <ExpenseForm onAdd={addExpense} />
+      
+      <ExpenseFilters
+        filters={filters}
+        onFiltersChange={handleFiltersChange}
+        onClearFilters={handleClearFilters}
+      />
 
       <Typography variant="subtitle1" align="right" gutterBottom>
         <strong>Total:</strong> {formatter.format(total)}
+        {breakdownData && (
+          <Typography variant="body2" color="text.secondary">
+            {breakdownData.count} expense{breakdownData.count !== 1 ? 's' : ''}
+            {breakdownData.category && ` in ${breakdownData.category}`}
+            {(breakdownData.start_date || breakdownData.end_date) && 
+              ` (${breakdownData.start_date || 'Beginning'} to ${breakdownData.end_date || 'End'})`
+            }
+          </Typography>
+        )}
       </Typography>
 
       {expenses.length === 0 ? (
