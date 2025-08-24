@@ -1,4 +1,5 @@
 from django.db import models
+from django.contrib.auth.models import User
 
 
 class Expenses(models.Model):
@@ -16,6 +17,11 @@ class Expenses(models.Model):
         blank=True,
         help_text="Optional description"
     )
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        help_text="User who created this expense"
+    )
     is_deleted = models.BooleanField(
         default=False,
         help_text="Soft-delete flag; hidden when True"
@@ -23,4 +29,4 @@ class Expenses(models.Model):
 
 
     def __str__(self):
-        return f"{self.date} - {self.category}: ₪{self.amount}"
+        return f"{self.date} - {self.category}: ₪{self.amount}({self.created_by.username})"

@@ -328,7 +328,14 @@ const ExpensesList = () => {
                   ) : (
                     <ListItemText
                       primary={`${exp.date} — ${exp.category}`}
-                      secondary={exp.description || null}
+                      secondary={
+                        <Box>
+                          {exp.description && <Typography variant="body2">{exp.description}</Typography>}
+                          <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+                            Added by {exp.created_by}
+                          </Typography>
+                        </Box>
+                      }
                     />
                   )}
                 </ListItem>

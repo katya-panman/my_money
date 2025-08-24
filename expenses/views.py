@@ -4,9 +4,68 @@ from datetime import date
 from django.views.decorators.csrf import csrf_exempt
 from django.forms.models import model_to_dict
 
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.models import User
+from django.contrib.auth.decorators import login_required
+
+
 from .models import Expenses
 
 
+@csrf_exempt
+def user_login(request):
+    if request.method == 'POST':
+        body = json.loads(request.body)
+        username = body.get('username')
+        password = body.get('password')
+
+        user = authenticate(request, username=username,
+                            password=password)
+        if user is not None:
+            login(request, user)
+            return JsonResponse({
+                'success':True,
+                'user': {'id': user.id, 'username': user.username}
+            })
+        else:
+            return JsonResponse({'error': 'Invalid credentials'}, status=401)
+        
+        return HttpResponseNotAllowed(['POST'])
+    
+
+@csrf_exempt
+def user_signup(request):
+    if request.method == 'POST':
+        body = json.loads(request.body)
+        username = body.get('username')
+        password = body.get('password')
+
+        if User.objects.filter(username=username).exists():
+            return JsonResponse({'error': 'Username already exists'}, status=400)
+        
+        user = User.objects.create_user(username=username,password=password)
+        login(request, user)
+        return JsonResponse({
+            'success': True,
+            'user': {'id': user.id, 'username': user.username}
+        })
+    
+    return HttpResponseNotAllowed(['POST'])
+
+def user_logout(request):
+    logout(request)
+    return JsonResponse({'success': True})
+
+def current_user(request):
+    if request.user.is_authenticated:
+        return JsonResponse({
+            'authenticated': True,
+            'user': {'id': request.user.id, 'username': request.user.username}
+        })
+    else:
+        return JsonResponse({'authenticated': False})
+
+@login_required
 @csrf_exempt
 def expense_list(request):
     """
@@ -14,7 +73,11 @@ def expense_list(request):
     """
     if request.method == 'GET':
         query_set = Expenses.objects.filter(is_deleted=False).order_by('-date')
-        data = [model_to_dict(exp) for exp in query_set]
+        data = []
+        for exp in query_set:
+            exp_dict = model_to_dict(exp)
+            exp_dict['created_by'] = exp.created_by.username
+            data.append(exp_dict)
         return JsonResponse(data, safe=False)
     
     if request.method == 'POST':
@@ -24,9 +87,12 @@ def expense_list(request):
                 amount      = body['amount'],
                 date        = body['date'],
                 category    = body['category'],
-                description = body.get('description', '')
+                description = body.get('description', ''),
+                created_by = request.user
             )
-            return JsonResponse(model_to_dict(expense), status=201)
+            exp_dict = model_to_dict(expense)
+            exp_dict['created_by'] = expense.created_by.username
+            return JsonResponse(exp_dict, status=201)
         except(ValueError, KeyError) as e:
             return JsonResponse({"error": "Invalid data", "details":str(e)}, status=400)
         
@@ -34,6 +100,7 @@ def expense_list(request):
     return HttpResponseNotAllowed(['GET','POST'])
 
 
+@login_required
 @csrf_exempt
 def expense_detail(request, pk):
     try:
@@ -43,7 +110,9 @@ def expense_detail(request, pk):
     
 
     if request.method == 'GET':
-        return JsonResponse(model_to_dict(expense))
+        exp_dict = model_to_dict(expense)
+        exp_dict['created_by'] = expense.created_by.username
+        return JsonResponse(exp_dict)
 
     if request.method == 'PUT':
         body = json.loads(request.body)
@@ -52,7 +121,9 @@ def expense_detail(request, pk):
         expense.category    = body.get('category', expense.category)
         expense.description = body.get('description', expense.description)
         expense.save()
-        return JsonResponse(model_to_dict(expense))
+        exp_dict = model_to_dict(expense)
+        exp_dict['created_by'] = expense.created_by.username
+        return JsonResponse(exp_dict)
     
 
     if request.method == 'DELETE':
@@ -60,6 +131,7 @@ def expense_detail(request, pk):
         expense.save()
         return HttpResponse(status=204)
     
+@login_required
 @csrf_exempt
 def expenses_breakdown(request):
     query_set = Expenses.objects.filter(is_deleted=False)
@@ -75,7 +147,11 @@ def expenses_breakdown(request):
         query_set = query_set.filter(date__lte=end_date)
     
     query_set = query_set.order_by('-date')
-    expenses = [model_to_dict(exp) for exp in query_set]
+    expenses = []
+    for exp in query_set:
+        exp_dict = model_to_dict(exp)
+        exp_dict['created_by'] = exp.created_by.username
+        expenses.append(exp_dict)
 
     total = sum(float(exp['amount']) for exp in expenses)
 
